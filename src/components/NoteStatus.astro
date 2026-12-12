@@ -1,0 +1,26 @@
+---
+import { noteStatusLabel } from '../utils/noteStatus';
+
+interface Props {
+  value?: unknown;
+  placeholder?: boolean;
+}
+
+const { value, placeholder } = Astro.props;
+const label = noteStatusLabel(value);
+---
+
+{(label || placeholder) && <span class="note-status" data-note-status hidden={!label}>{label}</span>}
+
+<style>
+  .note-status {
+    display: inline-block;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: .05rem .45rem;
+    color: var(--muted);
+    font-size: .65rem;
+    line-height: 1.5;
+  }
+  .note-status[hidden] { display: none; }
+</style>

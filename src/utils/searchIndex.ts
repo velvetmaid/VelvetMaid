@@ -11,8 +11,6 @@ const entries = [
 export const searchIndex = entries.map((entry) => ({
   title: entry.data.title,
   description: entry.data.description ?? '',
-  tags: entry.data.tags,
-  slug: `/${entry.collection}/${toRouteSlug(entry.id)}/`,
+  href: `/${entry.collection}/${toRouteSlug(entry.id)}/`,
   content: extractSearchText(entry.body ?? '', entry.filePath?.endsWith('.mdx')),
-  type: entry.collection,
 }));

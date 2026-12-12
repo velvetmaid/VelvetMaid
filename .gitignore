@@ -13,20 +13,11 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# environment variables
+# Environment variables
 .env
-.env.production
+.env.*
+.env*.local
+!.env.example
 
 # macOS-specific files
 .DS_Store
-
-.vercel/
-.vercel
-.env*.local
-
-
-docs/
-
-# Temporary ignore files
-README.md
-templates

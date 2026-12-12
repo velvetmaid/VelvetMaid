@@ -1,5 +1,6 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
+import { normalizeNoteStatus } from "./utils/noteStatus";
 
 const contentSchema = z.object({
   title: z.string(),
@@ -11,6 +12,7 @@ const contentSchema = z.object({
     .transform((val) => (val ? new Date(val) : undefined)),
   heroImage: z.string().optional(),
   tags: z.array(z.string()).default([]),
+  noteStatus: z.unknown().optional().transform(normalizeNoteStatus),
   public: z.boolean().default(true),
 });
 
@@ -23,5 +25,4 @@ const createCollection = (name: string) =>
 export const collections = {
   notes: createCollection('notes'),
   stuff: createCollection('stuff'),
-  // projects: createCollection('projects'),
 };

@@ -1,6 +1,3 @@
-// Place any global data in this file.
-// You can import this data from anywhere in your site by using the `import` keyword.
-
 export const SITE_TITLE = 'Velvet Maid';
 export const SITE_DESCRIPTION = 'A quiet archive of small creations, unfinished, and notes along the way.';
 export const SITE_AVATAR = '/assets/profile.v1.webp';

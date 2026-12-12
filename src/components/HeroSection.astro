@@ -2,6 +2,7 @@
 import { PROFILE, SITE_DESCRIPTION } from "../consts";
 import { getCollection } from "astro:content";
 import { toRouteSlug } from "../utils/urlSlug";
+import NoteStatus from "./NoteStatus.astro";
 
 const { title, avatar } = Astro.props;
 const latestEntries = await Promise.all(
@@ -30,19 +31,19 @@ const latestEntries = await Promise.all(
         <p class="intro-description">{SITE_DESCRIPTION}</p>
         <div class="latest">
             <span class="latest-label">Latest:</span>
-            {
-            latestEntries.map(({ collection, entry }) => entry && (
-                <a
-                    class="latest-entry"
-                    href={`/${collection}/${toRouteSlug(entry.id)}/`}
-                >
-                    <span class="latest-title">
-                        {entry.data.title}{" "}
-                        <span aria-hidden="true">↗</span>
-                    </span>
-                </a>
-            ))
-            }
+            {latestEntries.map(({ collection, entry }) => (
+                <span class="contents" data-latest={collection} data-id={entry?.id}
+                    data-date={entry?.data.pubDate?.valueOf()}>
+                    {entry && <a class="latest-entry" href={`/${collection}/${toRouteSlug(entry.id)}/`}>
+                        <span class="latest-title">{entry.data.title}{" "}<span aria-hidden="true">↗</span></span>
+                        {collection === 'notes' && <NoteStatus value={entry.data.noteStatus} />}
+                    </a>}
+                </span>
+            ))}
+            <template id="runtime-latest-entry">
+                <a class="latest-entry"><span class="latest-title" data-title>{" "}
+                    <span aria-hidden="true">↗</span></span><NoteStatus placeholder /></a>
+            </template>
         </div>
     </div>
     <div class="profile-column">
@@ -124,6 +125,7 @@ const latestEntries = await Promise.all(
     .latest-entry {
         border-radius: 0.25rem;
     }
+    .latest-entry > :global(.note-status) { margin-inline-start: .4rem; }
     .latest-label {
         color: var(--muted);
         font-size: 0.75rem;

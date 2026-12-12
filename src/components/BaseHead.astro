@@ -1,6 +1,4 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
 import "../styles/tailwind.css";
 import "../styles/global.css";
 import { SITE_AVATAR } from "../consts";
@@ -19,7 +17,7 @@ const { title, description, image = SITE_AVATAR } = Astro.props;
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
 <meta name="generator" content={Astro.generator} />
 
 <!-- Canonical URL -->
@@ -54,7 +52,7 @@ const { title, description, image = SITE_AVATAR } = Astro.props;
     }
     return "light";
   };
-  if (theme === "light") {
+  if (theme() === "light") {
     document.documentElement.classList.remove("dark");
   } else {
     document.documentElement.classList.add("dark");

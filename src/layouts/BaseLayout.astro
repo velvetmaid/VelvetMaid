@@ -2,25 +2,29 @@
 import BaseHead from "../components/BaseHead.astro";
 import Body from "../components/Body.astro";
 import TopBar from "../components/TopBar.astro";
+import RuntimeContent from "../components/RuntimeContent.astro";
 
 interface Props {
   title: string;
   description: string;
   image?: string;
+  noindex?: boolean;
 }
 
-const { title, description, image } = Astro.props;
+const { title, description, image, noindex } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <BaseHead title={title} description={description} image={image} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
   </head>
 
   <Body>
     <div class="relative z-10">
       <TopBar />
+      <RuntimeContent />
       <slot />
       <footer class="site-footer">
         <span>It works. Probably.</span>

@@ -1,19 +1,25 @@
 ---
 import BaseLayout from "./BaseLayout.astro";
+import NoteStatus from "../components/NoteStatus.astro";
 import { ARCHIVES, SITE_TITLE } from "../consts";
+import { runtimeEnabled } from "../runtime/config";
+import type { NoteStatus as NoteStatusValue } from "../utils/noteStatus";
 
 export interface Props {
+  runtime?: boolean;
   content: {
     type: keyof typeof ARCHIVES;
     title: string;
     description: string;
     heroImage?: string;
     tags: string[];
+    noteStatus?: NoteStatusValue;
   };
 }
 
 const {
-  content: { type, title, description, heroImage, tags },
+  runtime,
+  content: { type, title, description, heroImage, tags, noteStatus },
 } = Astro.props;
 ---
 
@@ -21,10 +27,17 @@ const {
   title={`${SITE_TITLE} / ${title}`}
   description={description}
   image={heroImage}
+  noindex={runtime}
 >
-  <main id="archive-content">
+  <main id="archive-content" data-runtime-reader={runtime ? '' : undefined}>
+  {runtime && <>
+    <p id="reader-status" class="my-3 text-sm empty:my-0" role="status">{runtimeEnabled ? '' : 'External entries are currently unavailable.'}</p>
+    <button id="reader-retry" type="button" class="underline" hidden>Retry</button>
+    <noscript>External entries require JavaScript.</noscript>
+  </>}
   <article class="post">
-    <a class="text-sm text-violet-900 underline decoration-violet-400/50 underline-offset-4 dark:text-violet-200" href={`/${type}/`}>
+    <a class="text-sm text-violet-900 underline decoration-violet-400/50 underline-offset-4 dark:text-violet-200"
+      href={`/${type}/`} data-reader-back={runtime ? '' : undefined}>
       ← Back to {type}
     </a>
     {
@@ -38,18 +51,20 @@ const {
         />
       )
     }
+    {runtime && <img class="post-image" width="720" height="360" alt="" data-reader-image hidden />}
 
-    <header class="post-header">
+    <header class="post-header" hidden={runtime}>
+      {(type === 'notes' || runtime) && <NoteStatus value={noteStatus} placeholder={runtime} />}
       <h1>{title}</h1>
       <p>{description}</p>
-      {tags.length > 0 && <ul class="mt-4 flex flex-wrap gap-2" aria-label="Tags">
+      {(runtime || tags.length > 0) && <ul class="mt-4 flex flex-wrap gap-2" aria-label="Tags" hidden={tags.length === 0}>
         {tags.map((tag) => <li class="rounded-full bg-violet-400/15 px-3 py-1 text-xs">{tag}</li>)}
       </ul>}
     </header>
 
     <div class="px-8 mx-auto max-w-3xl">
     <div class="px-8 mx-auto max-w-3xl">
-      <div class="markdown-body">
+      <div class="markdown-body" data-reader-body={runtime ? '' : undefined}>
         <slot />
       </div>
       </div>
@@ -59,6 +74,8 @@ const {
 </BaseLayout>
 
 <style>
+  #reader-status[data-loading] { position: absolute; margin: 0; transform: translateY(-1.5rem); }
+
   .post-image {
     width: 100%;
     border: 1px solid rgba(255, 255, 255, 0.35);

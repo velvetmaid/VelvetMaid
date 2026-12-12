@@ -20,7 +20,7 @@ import { searchIndex } from '../utils/searchIndex';
   <div
     id="results"
     aria-label="Search results"
-    class="search-scroll absolute z-50 mt-2 w-full rounded-xl bg-black/90 backdrop-blur-md border border-violet-400/20 shadow-lg shadow-black/30 hidden max-h-72 overflow-y-auto"
+    class="absolute z-50 mt-2 w-full rounded-xl bg-black/90 backdrop-blur-md border border-violet-400/20 shadow-lg shadow-black/30 hidden empty:hidden max-h-72 overflow-y-auto"
   ></div>
 </div>
 
@@ -28,6 +28,7 @@ import { searchIndex } from '../utils/searchIndex';
   const input = document.getElementById('search');
   const resultsEl = document.getElementById('results');
   let debounceTimer;
+  let searchVersion = 0;
 
   // Never interpolate content into HTML: text can contain angle brackets,
   // quotes, or strings that resemble markup.
@@ -57,36 +58,19 @@ import { searchIndex } from '../utils/searchIndex';
     return (start > 0 ? '\u2026' : '') + text.slice(start, end) + (end < text.length ? '\u2026' : '');
   }
 
-  function runSearch(value) {
-    const keyword = value.trim();
-    resultsEl.replaceChildren();
-    resultsEl.classList.toggle('hidden', !keyword);
-    if (!keyword) return;
-
-    const results = (window.__SEARCH_INDEX__ ?? []).filter((item) =>
-      [item.title, item.description, item.content].some((text) =>
-        (text ?? '').toLowerCase().includes(keyword.toLowerCase())
-      )
-    ).slice(0, 5);
-
-    if (!results.length) {
-      const message = document.createElement('p');
-      message.className = 'px-4 py-3 text-sm text-white/70';
-      message.textContent = 'No results found';
-      resultsEl.append(message);
-      return;
-    }
-
+  function displayResults(results, keyword) {
     for (const result of results) {
       const link = document.createElement('a');
-      link.href = result.slug;
+      link.href = result.href;
       link.className = 'group block px-4 py-3 transition hover:bg-violet-400/10 first:rounded-t-xl last:rounded-b-xl';
       const title = document.createElement('div');
       title.className = 'text-sm font-medium text-white group-hover:text-violet-300';
       appendHighlighted(title, result.title, keyword);
       link.append(title);
 
-      const content = result.content || result.description;
+      const descriptionMatches = result.description?.toLowerCase().includes(keyword.toLowerCase());
+      const bodyMatches = result.content?.toLowerCase().includes(keyword.toLowerCase());
+      const content = descriptionMatches && !bodyMatches ? result.description : result.content || result.description;
       if (content) {
         const description = document.createElement('div');
         description.className = 'text-xs text-white/70 mt-1 leading-relaxed';
@@ -97,15 +81,53 @@ import { searchIndex } from '../utils/searchIndex';
     }
   }
 
+  async function runSearch(value) {
+    const version = ++searchVersion;
+    const keyword = value.trim();
+    resultsEl.replaceChildren();
+    resultsEl.classList.toggle('hidden', !keyword);
+    if (!keyword) return;
+
+    const results = (window.__SEARCH_INDEX__ ?? []).filter((item) =>
+      [item.title, item.description, item.content].some((text) =>
+        (text ?? '').toLowerCase().includes(keyword.toLowerCase())
+      )
+    ).slice(0, 5);
+    displayResults(results, keyword);
+
+    if (results.length < 5 && window.__runtimeContentSearch) {
+      const current = () => version === searchVersion;
+      const external = await window.__runtimeContentSearch(keyword, 5 - results.length, current).catch(() => []);
+      if (!current()) return;
+      displayResults(external, keyword);
+    }
+    if (!resultsEl.childElementCount && !document.querySelector('#runtime-content[data-pending]')) {
+      const message = document.createElement('p');
+      message.className = 'px-4 py-3 text-sm text-white/70';
+      message.textContent = 'No results found';
+      resultsEl.append(message);
+    }
+  }
+
+  document.addEventListener('runtime-content-updated', () => {
+    if (!resultsEl.classList.contains('hidden')) void runSearch(input.value);
+  });
   input.addEventListener('input', () => {
+    searchVersion++;
     clearTimeout(debounceTimer);
     debounceTimer = setTimeout(() => runSearch(input.value), 200);
   });
   document.addEventListener('click', (event) => {
-    if (!event.target.closest('.search-container')) resultsEl.classList.add('hidden');
+    if (!(event.target instanceof Element) || !event.target.closest('.search-container') ||
+        event.target.closest('#results a')) {
+      searchVersion++;
+      clearTimeout(debounceTimer);
+      resultsEl.classList.add('hidden');
+    }
   });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      searchVersion++;
       clearTimeout(debounceTimer);
       resultsEl.classList.add('hidden');
     }

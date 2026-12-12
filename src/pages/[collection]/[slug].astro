@@ -25,6 +25,7 @@ const { Content } = await render(post);
     description: post.data.description ?? '',
     heroImage: post.data.heroImage,
     tags: post.data.tags,
+    noteStatus: post.collection === 'notes' ? post.data.noteStatus : undefined,
   }}
 >
   <Content />

@@ -18,16 +18,25 @@
 		"@astrojs/rss": "^4.0.19",
 		"@astrojs/sitemap": "^3.7.4",
 		"@fontsource-variable/comfortaa": "^5.3.0",
-		"astro": "^7.4.5",
+		"@mdx-js/mdx": "^3.1.1",
+		"astro": "^7.4.7",
+		"github-slugger": "^2.0.0",
+		"hast-util-to-jsx-runtime": "^2.3.7",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
 		"remark-mdx": "^3.1.1",
 		"remark-parse": "^11.0.0",
+		"remark-rehype": "^11.1.2",
 		"tailwindcss": "^3.2.6",
-		"unified": "^11.0.5"
+		"unified": "^11.0.5",
+		"yaml": "^2.9.1"
 	},
 	"devDependencies": {
-		"@typescript-eslint/parser": "^8.72.1",
+		"@types/react": "^19.3.3",
+		"@types/react-dom": "^19.3.0",
+		"@typescript-eslint/parser": "^8.73.0",
 		"autoprefixer": "^10.6.2",
-		"eslint": "^10.14.0",
+		"eslint": "^10.15.0",
 		"eslint-plugin-astro": "^3.2.1",
 		"postcss": "^8.5.32"
 	}
