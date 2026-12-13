@@ -1,13 +1,6 @@
 ---
+import { formatEntryDate } from '../utils/entryDate';
 const { date } = Astro.props;
 ---
 
-<time datetime={date.toISOString()}>
-	{
-		date.toLocaleDateString('en-us', {
-			year: 'numeric',
-			month: 'short',
-			day: 'numeric',
-		})
-	}
-</time>
+<time datetime={date.toISOString()}>{formatEntryDate(date)}</time>

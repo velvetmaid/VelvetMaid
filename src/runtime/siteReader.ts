@@ -1,21 +1,21 @@
 import { SITE_TITLE } from '../consts';
 import { displayNoteStatus } from '../utils/noteStatus';
-import { fileKey, parseReaderEntry, readerHref, readerPath, scrollToHeading } from './readerRoutes';
+import { formatEntryDate } from '../utils/entryDate';
+import { entryKey, fileId, parseReaderEntry, readerHref, readerPath, scrollToHeading } from './readerRoutes';
 import type { CatalogEntry, ContentCatalog } from './catalog';
 import type { entryRenderer } from './entryRenderer';
 
-export function siteReader(main: HTMLElement, staticPaths: Set<string>,
+export function siteReader(main: HTMLElement,
   refresh: ContentCatalog['refresh'], executable: ContentCatalog['executable']) {
   const body = main.querySelector<HTMLElement>('[data-reader-body]')!;
   const status = main.querySelector<HTMLElement>('#reader-status')!;
   const retry = main.querySelector<HTMLButtonElement>('#reader-retry')!;
   const header = main.querySelector<HTMLElement>('.post-header')!;
   const image = main.querySelector<HTMLImageElement>('[data-reader-image]')!;
-  const back = main.querySelector<HTMLAnchorElement>('[data-reader-back]')!;
   const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   const site = canonical?.href ?? location.origin;
   const defaultTitle = document.title;
-  const navigation = Array.from(document.querySelectorAll<HTMLAnchorElement>('.site-nav a'));
+  const archiveLink = document.querySelector<HTMLAnchorElement>('.site-nav a[href="/entries/"]');
   let renderId = 0;
   let renderer: ReturnType<typeof entryRenderer> | undefined;
 
@@ -34,7 +34,7 @@ export function siteReader(main: HTMLElement, staticPaths: Set<string>,
     image.removeAttribute('src');
     document.title = defaultTitle;
     if (canonical) canonical.href = new URL(readerPath, site).href;
-    for (const link of navigation) link.removeAttribute('aria-current');
+    archiveLink?.removeAttribute('aria-current');
   }
 
   function linkFor(entry: CatalogEntry, entries: CatalogEntry[], href: string | undefined) {
@@ -49,32 +49,35 @@ export function siteReader(main: HTMLElement, staticPaths: Set<string>,
       const found = entries.find(({ source }) => source.href === target.href);
       const revision = new URL('../'.repeat(entry.path.split('/').length - 1), entry.source).href;
       const key = found?.key ?? (target.href.startsWith(revision)
-        ? fileKey(decodeURIComponent(target.href.slice(revision.length))) : undefined);
-      if (!key) return original;
-      return staticPaths.has(`/${key}/`) ? `/${key}/${hash}` : readerHref(key, hash);
+        ? entryKey(fileId(decodeURIComponent(target.href.slice(revision.length)))) : undefined);
+      return key ? readerHref(key, hash) : original;
     } catch {
       return undefined;
     }
   }
 
   function displayHeader(entry: CatalogEntry) {
-    const { title, description, tags, heroImage } = entry.document;
+    const { title, description, tags, heroImage, date, noteStatus } = entry.document;
     document.title = `${SITE_TITLE} / ${title}`;
     if (canonical) canonical.href = new URL(readerHref(entry.key), site).href;
-    back.href = `/${entry.collection}/`;
-    back.textContent = `← Back to ${entry.collection}`;
-    navigation.find((link) => link.pathname === back.pathname)?.setAttribute('aria-current', 'page');
+    archiveLink?.setAttribute('aria-current', 'page');
     header.querySelector('h1')!.textContent = title;
-    displayNoteStatus(header, entry.collection === 'notes' ? entry.document.noteStatus : undefined);
-    header.querySelector('p')!.textContent = description ?? '';
+    displayNoteStatus(header, noteStatus);
+    const summary = header.querySelector('p')!;
+    summary.textContent = description ?? '';
+    summary.hidden = !description;
+    const time = header.querySelector('time')!;
+    time.hidden = date === undefined;
+    time.dateTime = date === undefined ? '' : new Date(date).toISOString();
+    time.textContent = date === undefined ? '' : formatEntryDate(date);
     const labels = header.querySelector('ul')!;
     labels.replaceChildren(...tags.map((tag) => {
       const label = document.createElement('li');
-      label.className = 'rounded-full bg-violet-400/15 px-3 py-1 text-xs';
       label.textContent = tag;
       return label;
     }));
     labels.hidden = !tags.length;
+    header.querySelector('.post-meta')!.toggleAttribute('hidden', date === undefined && !noteStatus && !tags.length);
     if (heroImage) {
       try {
         const url = new URL(heroImage, entry.source);
@@ -97,15 +100,10 @@ export function siteReader(main: HTMLElement, staticPaths: Set<string>,
     const key = parseReaderEntry(new URL(location.href));
     retry.hidden = true;
     if (!key) {
-      setStatus('Choose an entry from Notes or Stuff.');
+      setStatus('Choose an entry from the archive.');
       await refresh().catch(() => undefined);
       return;
     }
-    if (staticPaths.has(`/${key}/`)) {
-      location.replace(`/${key}/${location.hash}`);
-      return;
-    }
-
     const loading = setTimeout(() => {
       if (current()) setStatus('Loading entry…', true);
     }, 350);

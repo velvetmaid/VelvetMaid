@@ -1,0 +1,11 @@
+---
+import { ARCHIVE, SITE_TITLE } from '../../consts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveDeck from '../../components/ArchiveDeck.astro';
+---
+
+<BaseLayout title={`${ARCHIVE.title} | ${SITE_TITLE}`} description={ARCHIVE.description}>
+  <main>
+    <ArchiveDeck />
+  </main>
+</BaseLayout>

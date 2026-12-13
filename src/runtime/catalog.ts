@@ -1,14 +1,12 @@
 import type { NoteStatus } from '../utils/noteStatus';
 
-type Collection = 'notes' | 'stuff';
-
 export type ContentDocument = {
   title: string;
   description: string | undefined;
   heroImage: string | undefined;
   date: number | undefined;
   tags: string[];
-  noteStatus?: NoteStatus | null;
+  noteStatus?: NoteStatus;
   visible: boolean;
   slug: string | undefined;
   body: string;
@@ -17,7 +15,6 @@ export type ContentDocument = {
 export type CatalogEntry = {
   key: string;
   id: string;
-  collection: Collection;
   path: string;
   source: URL;
   sha?: string;

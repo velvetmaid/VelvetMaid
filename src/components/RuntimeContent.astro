@@ -1,24 +1,20 @@
 ---
 import { runtimeEnabled, runtimeProvider, runtimeRepository, runtimeBranch } from '../runtime/config';
-import { searchIndex } from '../utils/searchIndex';
 ---
 
 {runtimeEnabled && <>
   <div id="runtime-content" hidden data-pending data-provider={runtimeProvider}
-    data-repository={runtimeRepository} data-branch={runtimeBranch}
-    data-static={JSON.stringify(searchIndex.map(({ href }) => href))}></div>
+    data-repository={runtimeRepository} data-branch={runtimeBranch}></div>
   <p id="runtime-content-status" role="status" class="text-xs"></p>
 </>}
 
 <script>
-  import { runtimeEnabled } from '../runtime/config';
-
   const config = document.getElementById('runtime-content');
-  if (runtimeEnabled && config) {
+  if (config || document.querySelector('[data-runtime-archive]')) {
     void import('../runtime/siteContent').catch(() => {
       const status = document.getElementById('reader-status') ?? document.getElementById('runtime-content-status');
       if (status) status.textContent = 'External entries are unavailable. Reload to retry.';
-      config.removeAttribute('data-pending');
+      config?.removeAttribute('data-pending');
       document.dispatchEvent(new Event('runtime-content-updated'));
     });
   }

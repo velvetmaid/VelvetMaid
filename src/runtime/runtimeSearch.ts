@@ -24,7 +24,7 @@ export function createExternalMatcher() {
     let slice = performance.now();
     for (const entry of entries) {
       const content = searchText(entry);
-      if ([entry.document.title, entry.document.description, content]
+      if ([entry.document.title, entry.document.description, content, ...entry.document.tags]
         .some((text) => text?.toLowerCase().includes(needle))) matching.push({ entry, content });
       if (matching.length === limit) break;
       if (performance.now() - slice >= 8) {

@@ -1,9 +1,9 @@
 ---
 import FormattedDate from './FormattedDate.astro';
 import NoteStatus from './NoteStatus.astro';
-const { id, url, title, label, date, description, number, noteStatus, noteStatusPlaceholder } = Astro.props;
+const { id, url, title, label, tags, date, description, number, noteStatus, noteStatusPlaceholder } = Astro.props;
 ---
-<li data-id={id} data-date={date?.valueOf()}>
+<li data-id={id} data-date={date?.valueOf()} data-tags={tags && JSON.stringify(tags)}>
   <a class="entry-card" href={url}>
     <span class="entry-number" aria-hidden="true">{number}</span>
     <div class="entry-copy">
@@ -22,14 +22,15 @@ const { id, url, title, label, date, description, number, noteStatus, noteStatus
 </li>
 
 <style>
-  .entry-card { display: flex; gap: 1.25rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--wash); transition: border-color .15s, transform .15s; }
+  .entry-card { display: flex; gap: 1rem; padding: 1.125rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--wash); transition: border-color .15s, transform .15s; }
   .entry-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-  .entry-number { font-size: .65rem; color: var(--muted); padding-top: .15rem; }
-  .entry-copy { flex: 1; min-width: 0; }
-  .entry-meta { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .6rem; color: var(--muted); }
+  .entry-number { font-size: .75rem; color: var(--muted); }
+  .entry-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .625rem; font-size: .75rem; line-height: 1.5; color: var(--muted); }
+  .entry-meta > * { min-width: 0; max-width: 100%; }
   .entry-label { color: var(--accent); }
-  h2 { margin-top: .6rem; font-size: 1rem; font-weight: 700; letter-spacing: -.03em; }
-  .entry-copy p { margin-top: .5rem; font-size: .75rem; line-height: 1.9; color: var(--muted); }
+  h2 { margin-top: .4rem; font-size: 1rem; line-height: 1.5; font-weight: 700; letter-spacing: -.02em; }
+  .entry-copy p { margin-top: .375rem; font-size: .8125rem; line-height: 1.65; color: var(--muted); }
   .entry-arrow { color: var(--accent); }
-  @media (max-width: 480px) { .entry-card { padding: 1.1rem; gap: .75rem; } .entry-number { display: none; } }
+  @media (max-width: 480px) { .entry-card { padding: 1rem; gap: .75rem; } .entry-number { display: none; } }
 </style>

@@ -16,13 +16,9 @@ const contentSchema = z.object({
   public: z.boolean().default(true),
 });
 
-const createCollection = (name: string) =>
-  defineCollection({
-    loader: glob({ pattern: '**/*.{md,mdx}', base: `./src/content/${name}` }),
-    schema: contentSchema,
-  });
-
 export const collections = {
-  notes: createCollection('notes'),
-  stuff: createCollection('stuff'),
+  entries: defineCollection({
+    loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/entries' }),
+    schema: contentSchema,
+  }),
 };

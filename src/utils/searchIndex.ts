@@ -1,16 +1,11 @@
 // Only published, routable entries are sent to the browser.
-import { getCollection } from 'astro:content';
-import { toRouteSlug } from './urlSlug';
+import { localEntries } from './localEntries';
 import { extractSearchText } from './searchText';
 
-const entries = [
-  ...await getCollection('notes', ({ data }) => data.public),
-  ...await getCollection('stuff', ({ data }) => data.public),
-];
-
-export const searchIndex = entries.map((entry) => ({
+export const searchIndex = localEntries.map(({ entry, href }) => ({
   title: entry.data.title,
   description: entry.data.description ?? '',
-  href: `/${entry.collection}/${toRouteSlug(entry.id)}/`,
+  href,
+  tags: entry.data.tags,
   content: extractSearchText(entry.body ?? '', entry.filePath?.endsWith('.mdx')),
 }));

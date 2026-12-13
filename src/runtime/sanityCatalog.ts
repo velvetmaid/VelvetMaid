@@ -1,7 +1,7 @@
 import { readCatalog, storeCatalog } from './catalogStorage';
 import { boundedText, documentLimit, fetchTimeout, jsonMime } from './contentResponse';
 import type { CatalogEntry, ContentCatalog } from './catalog';
-import { toRouteSlug } from '../utils/urlSlug';
+import { entryKey } from './readerRoutes';
 import { normalizeNoteStatus } from '../utils/noteStatus';
 import { sanityDataset, sanityProject } from './config';
 
@@ -10,7 +10,7 @@ const scope = `sanity:${sanityProject}/${sanityDataset}`;
 const endpoint = `https://${sanityProject}.api.sanity.io/v2025-02-19/data/query/${sanityDataset}`;
 const assetPrefix = `https://cdn.sanity.io/images/${sanityProject}/${sanityDataset}/`;
 const projection = `{
-  _id, _rev, _updatedAt, title, "slug": slug.current, collection, description, publishedAt, tags, format, noteStatus,
+  _id, _rev, _updatedAt, title, "slug": slug.current, description, publishedAt, tags, format, noteStatus,
   "image": coverImage.asset->url, "imageAlt": coverImage.alt,
   "body": select(
     format == "markdown" && length(markdown) <= ${documentLimit} => markdown,
@@ -25,21 +25,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function toEntry(row: unknown): CatalogEntry | undefined {
   if (!isRecord(row)) return;
-  const { _id, _rev, _updatedAt, title, slug, collection, description, publishedAt, tags, format, body,
+  const { _id, _rev, _updatedAt, title, slug, description, publishedAt, tags, format, body,
     image, imageAlt } = row;
   if (typeof _id !== 'string' || !_id || /^(drafts|versions)\./.test(_id) ||
       typeof _rev !== 'string' || !_rev || typeof _updatedAt !== 'string' ||
       !Number.isFinite(Date.parse(_updatedAt)) || typeof title !== 'string' || !title.trim() ||
-      typeof slug !== 'string' || (collection !== 'notes' && collection !== 'stuff') ||
+      typeof slug !== 'string' ||
       (format !== 'markdown' && format !== 'mdx') || typeof body !== 'string' ||
       !body.trim() || encoder.encode(body).length > documentLimit) return;
-  const routeSlug = toRouteSlug(slug);
-  if (!routeSlug) return;
+  const key = entryKey(slug);
+  if (!key) return;
   const date = typeof publishedAt === 'string' ? Date.parse(publishedAt) : NaN;
   const heroImage = typeof image === 'string' && image.startsWith(assetPrefix) ? image : undefined;
-  const key = `${collection}/${routeSlug}`;
   return {
-    key, id: _id, collection, path: key, source: new URL('/', location.origin),
+    key, id: _id, path: key, source: new URL('/', location.origin),
     cmsRevision: _rev, format: format === 'mdx' ? 'mdx' : 'md',
     imageAlt: typeof imageAlt === 'string' ? imageAlt : undefined,
     document: {

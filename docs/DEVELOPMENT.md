@@ -16,9 +16,9 @@ npm run preview
 
 ## Content
 
-- **Local Astro content.** Add `.md` or `.mdx` to `src/content/notes/` or `src/content/stuff/`. Published entries use clean collection URLs. Set `public: false` to exclude an entry from generated pages and search. Add `pubDate` to Notes entries for RSS.
-- **Sanity.** The browser reads published `entry` documents from the public project and dataset in `src/runtime/config.ts`. Use the `notes` or `stuff` collection, choose `markdown` or `mdx`, and supply the matching body field. Allow the deployed site origin in Sanity CORS with credentials disabled.
-- **Optional GitHub.** Use a public content repository with `notes/` and `stuff/` at its root. Each Markdown or MDX file needs YAML frontmatter with a `title`. Set the public build-time values below when configuring the site. A repository by itself also selects GitHub for compatibility. An explicit provider selection takes precedence.
+- **Local Astro content.** Add `.md` or `.mdx` to `src/content/entries/`. The archive is `/entries/` and local permalinks use `/entries/<slug>/`. Set `public: false` to exclude an entry from generated pages and search. A public entry with `pubDate` is included in RSS.
+- **Sanity.** The browser reads published `entry` documents from the public project and dataset in `src/runtime/config.ts`. Choose `markdown` or `mdx` and supply the matching body field. The reader URL comes from `slug.current`. Allow the deployed site origin in Sanity CORS with credentials disabled.
+- **Optional GitHub.** Use `entries/` at the root of a public content repository. Each Markdown or MDX file needs YAML frontmatter with a `title`. A configured repository selects GitHub unless an explicit provider is set.
 
 ```dotenv
 PUBLIC_RUNTIME_CONTENT_PROVIDER=github
@@ -26,11 +26,11 @@ PUBLIC_RUNTIME_MDX_REPOSITORY=owner/content-repo
 PUBLIC_RUNTIME_MDX_BRANCH=main
 ```
 
-External content uses `/read/?entry=collection/slug`. The browser caches catalog data and checks for new revisions. Verified MDX executes automatically with the site's browser privileges. Treat publishing MDX and its imported modules as code publishing. Grant that access only to trusted maintainers and keep credentials out of public configuration and content.
+External entries use `/read/?entry=entries/<slug>`. Slugs must be unique after URL normalization within local pages or within the active external provider. The browser restores cached listings and search results, then checks for new revisions. Verified MDX executes automatically with the site's browser privileges. Treat publishing MDX and its imported modules as code publishing. Grant that access only to trusted maintainers and keep credentials out of public configuration and content.
 
-### Note status
+### Tags and note status
 
-Notes accept an optional `noteStatus` field in local and GitHub Markdown or MDX frontmatter, for example `noteStatus: reference`. In Sanity Studio, configure an optional string field named `noteStatus` on the `entry` schema and use the same values.
+Use optional string `tags` to organize entries. The Entries archive filters by tag, and search matches tags. Entries also accept an optional `noteStatus` field in local and GitHub Markdown or MDX frontmatter, for example `noteStatus: reference`. Sanity uses the same field name and values.
 
 | Value | Display label |
 | --- | --- |
@@ -40,7 +40,7 @@ Notes accept an optional `noteStatus` field in local and GitHub Markdown or MDX 
 | `scratchpad` | Scratchpad |
 | `deprecated` | Deprecated |
 
-The field appears on Notes archive cards, the homepage Notes preview, and note headers. Missing and unsupported values and all Stuff entries have no indicator. Publishing an external metadata change updates the site through ordinary revalidation. The editorial `verified` label is independent of MDX execution checks.
+Supported values appear on archive cards and entry headers. Publishing an external metadata change updates the site through ordinary revalidation. The editorial `verified` label is independent of MDX execution checks.
 
 ## Deployment
 

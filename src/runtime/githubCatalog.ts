@@ -1,4 +1,4 @@
-import { fileId, fileKey } from './readerRoutes';
+import { entryFilePattern, entryKey, fileId } from './readerRoutes';
 import { parseDocument } from './runtimeDocument';
 import { readCatalog, storeCatalog } from './catalogStorage';
 import { boundedText, documentLimit, documentMime, fetchTimeout, jsonMime, RejectedContent } from './contentResponse';
@@ -18,7 +18,7 @@ function isCatalogFile(value: unknown): value is TreeFile {
   const { type, mode, sha, path } = value as Partial<TreeFile>;
   return type === 'blob' && typeof mode === 'string' && /^100(644|755)$/.test(mode) &&
     typeof sha === 'string' && shaPattern.test(sha) && typeof path === 'string' &&
-    /^(notes|stuff)\/.+\.mdx?$/.test(path) && path.split('/').every((part) => part && !part.startsWith('.'));
+    entryFilePattern.test(path) && path.split('/').every((part) => part && !part.startsWith('.'));
 }
 
 export function githubCatalog(repository: string, branch: string): ContentCatalog {
@@ -67,13 +67,13 @@ export function githubCatalog(repository: string, branch: string): ContentCatalo
       }
       const { document } = result;
       const id = fileId(path, document.slug);
-      const key = fileKey(path, id);
+      const key = entryKey(id);
       if (!id || !key) {
         skipped++;
         continue;
       }
       entries.push({
-        key, id, collection: path.split('/')[0] as CatalogEntry['collection'], path, source: sourceUrl(commit, path), sha,
+        key, id, path, source: sourceUrl(commit, path), sha,
         document, format: path.endsWith('.mdx') ? 'mdx' : 'md',
       });
       counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -163,10 +163,7 @@ export function githubCatalog(repository: string, branch: string): ContentCatalo
     for (const file of tree.files) {
       const existing = blobs.get(file.sha);
       if (existing) nextBlobs.set(file.sha, existing);
-      // Old snapshots omitted this field even when the frontmatter contained it.
-      const needsMetadata = file.path.startsWith('notes/') && existing &&
-        'document' in existing && !Object.hasOwn(existing.document, 'noteStatus');
-      if ((!existing || needsMetadata) && !missing.has(file.sha)) missing.set(file.sha, file);
+      else if (!missing.has(file.sha)) missing.set(file.sha, file);
     }
 
     async function readDocument({ path, size }: TreeFile): Promise<CachedDocument> {
@@ -198,7 +195,7 @@ export function githubCatalog(repository: string, branch: string): ContentCatalo
           nextBlobs.set(file.sha, await readDocument(file));
           updatedBlobs = true;
         } catch {
-          // Keep any older cached body for offline recovery and retry on the next refresh.
+          // Retry unavailable blobs on the next refresh.
         }
       }
     }
@@ -250,7 +247,7 @@ export function githubCatalog(repository: string, branch: string): ContentCatalo
         (byte) => byte.toString(16).padStart(2, '0')).join('');
       const document = parseDocument(text);
       if (verified !== revision || hash !== entry.sha || !document.visible ||
-          fileKey(entry.path, fileId(entry.path, document.slug)) !== entry.key) {
+          entryKey(fileId(entry.path, document.slug)) !== entry.key) {
         throw new Error('The source does not match the verified public revision.');
       }
       checkedBodies.set(entry.document, document);

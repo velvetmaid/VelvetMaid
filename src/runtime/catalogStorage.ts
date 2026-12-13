@@ -7,7 +7,7 @@ type StoredCatalog = { checkedAt: number; data?: string };
 function openDatabase() {
   return new Promise<IDBDatabase | undefined>((resolve) => {
     try {
-      const request = indexedDB.open('velvetmaid-runtime-mdx', 1);
+      const request = indexedDB.open('velvetmaid-runtime-mdx', 2);
       let abandoned = false;
       function abandon() {
         abandoned = true;
@@ -15,7 +15,11 @@ function openDatabase() {
         resolve(undefined);
       }
       const timer = setTimeout(abandon, 750);
-      request.onupgradeneeded = () => request.result.createObjectStore(storeName);
+      request.onupgradeneeded = ({ oldVersion }) => {
+        // Version 2 rebuilds the catalog for the single Entries namespace.
+        if (oldVersion === 0) request.result.createObjectStore(storeName);
+        else request.transaction!.objectStore(storeName).clear();
+      };
       request.onblocked = request.onerror = abandon;
       request.onsuccess = () => {
         clearTimeout(timer);

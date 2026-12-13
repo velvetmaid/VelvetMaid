@@ -26,7 +26,7 @@ export function parseDocument(source: string): ContentDocument {
     heroImage,
     date: pubDate === undefined ? undefined : Date.parse(pubDate),
     tags,
-    noteStatus: normalizeNoteStatus(data.noteStatus) ?? null,
+    noteStatus: normalizeNoteStatus(data.noteStatus),
     visible,
     slug,
     body: source.slice(frontmatter[0].length),

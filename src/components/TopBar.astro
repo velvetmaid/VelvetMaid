@@ -3,20 +3,14 @@ import SearchBar from './SearchBar.astro';
 import { SITE_TITLE } from '../consts';
 
 const pathname = Astro.url.pathname;
-const links = [
-  { href: '/stuff/', label: 'Stuff' },
-  { href: '/notes/', label: 'Notes' },
-];
+const active = pathname === '/entries' || pathname.startsWith('/entries/');
 ---
 
 <header class="site-header">
   <div class="header-row">
     <a class="site-brand" href="/">{SITE_TITLE}<span aria-hidden="true">✳</span></a>
     <nav class="site-nav" aria-label="Main navigation">
-      {links.map(({ href, label }) => {
-        const active = pathname.startsWith(href);
-        return <a href={href} aria-current={active ? 'page' : undefined}>{label}</a>;
-      })}
+      <a href="/entries/" aria-current={active ? 'page' : undefined}>Entries</a>
     </nav>
   </div>
   <SearchBar />
@@ -27,8 +21,10 @@ const links = [
   .header-row { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 1.5rem; justify-content: space-between; }
   .site-brand { display: inline-flex; align-items: center; gap: .65rem; font-size: .9rem; font-weight: 700; letter-spacing: -.04em; }
   .site-brand span { color: var(--accent); font-size: 1.4rem; }
-  .site-nav { display: flex; gap: .25rem; padding: .25rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--wash); }
-  .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: .5rem; padding: .5rem .7rem; font-size: .8rem; color: var(--muted); transition: background .15s, color .15s; }
-  .site-nav a:hover, .site-nav a[aria-current] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 4px #18112d0a; }
-  @media (max-width: 420px) { .header-row { gap: 1rem; } .site-brand { font-size: .8rem; } .site-nav a { padding: .45rem .5rem; } }
+  .site-nav { display: flex; gap: .25rem; }
+  .site-nav a { position: relative; isolation: isolate; display: inline-flex; align-items: center; padding-inline: .95rem; border: 1px solid var(--line); background: var(--wash); font-size: .8rem; color: var(--muted); transition: color .15s; }
+  .site-nav a::before { content: ''; position: absolute; inset: .25rem; z-index: -1; border-radius: .5rem; pointer-events: none; transition: background .15s; }
+  .site-nav a:hover, .site-nav a[aria-current] { color: var(--ink); }
+  .site-nav a:hover::before, .site-nav a[aria-current]::before { background: var(--surface); box-shadow: 0 1px 4px #18112d0a; }
+  @media (max-width: 420px) { .header-row { gap: 1rem; } .site-brand { font-size: .8rem; } .site-nav a { padding-inline: .75rem; } }
 </style>

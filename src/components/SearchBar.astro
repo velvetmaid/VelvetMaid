@@ -10,7 +10,7 @@ import { searchIndex } from '../utils/searchIndex';
   <input
     id="search"
     type="search"
-    aria-label="Search stuff and notes"
+    aria-label="Search entries"
     aria-controls="results"
     placeholder="Search the archive…"
     spellcheck="false"
@@ -20,7 +20,7 @@ import { searchIndex } from '../utils/searchIndex';
   <div
     id="results"
     aria-label="Search results"
-    class="absolute z-50 mt-2 w-full rounded-xl bg-black/90 backdrop-blur-md border border-violet-400/20 shadow-lg shadow-black/30 hidden empty:hidden max-h-72 overflow-y-auto"
+    class="search-results absolute z-50 mt-2 w-full rounded-xl border hidden empty:hidden max-h-72 overflow-y-auto"
   ></div>
 </div>
 
@@ -29,6 +29,7 @@ import { searchIndex } from '../utils/searchIndex';
   const resultsEl = document.getElementById('results');
   let debounceTimer;
   let searchVersion = 0;
+  let searched = '';
 
   // Never interpolate content into HTML: text can contain angle brackets,
   // quotes, or strings that resemble markup.
@@ -43,7 +44,6 @@ import { searchIndex } from '../utils/searchIndex';
     for (const match of text.matchAll(regex)) {
       element.append(document.createTextNode(text.slice(offset, match.index)));
       const mark = document.createElement('mark');
-      mark.className = 'bg-violet-400/30 text-violet-200 rounded px-0.5';
       mark.textContent = match[0];
       element.append(mark);
       offset = match.index + match[0].length;
@@ -62,9 +62,9 @@ import { searchIndex } from '../utils/searchIndex';
     for (const result of results) {
       const link = document.createElement('a');
       link.href = result.href;
-      link.className = 'group block px-4 py-3 transition hover:bg-violet-400/10 first:rounded-t-xl last:rounded-b-xl';
+      link.className = 'search-result block px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl';
       const title = document.createElement('div');
-      title.className = 'text-sm font-medium text-white group-hover:text-violet-300';
+      title.className = 'text-sm font-semibold';
       appendHighlighted(title, result.title, keyword);
       link.append(title);
 
@@ -73,7 +73,7 @@ import { searchIndex } from '../utils/searchIndex';
       const content = descriptionMatches && !bodyMatches ? result.description : result.content || result.description;
       if (content) {
         const description = document.createElement('div');
-        description.className = 'text-xs text-white/70 mt-1 leading-relaxed';
+        description.className = 'result-snippet text-xs mt-1 leading-relaxed';
         appendHighlighted(description, snippet(content, keyword), keyword);
         link.append(description);
       }
@@ -84,12 +84,13 @@ import { searchIndex } from '../utils/searchIndex';
   async function runSearch(value) {
     const version = ++searchVersion;
     const keyword = value.trim();
+    searched = keyword;
     resultsEl.replaceChildren();
     resultsEl.classList.toggle('hidden', !keyword);
     if (!keyword) return;
 
     const results = (window.__SEARCH_INDEX__ ?? []).filter((item) =>
-      [item.title, item.description, item.content].some((text) =>
+      [item.title, item.description, item.content, ...item.tags].some((text) =>
         (text ?? '').toLowerCase().includes(keyword.toLowerCase())
       )
     ).slice(0, 5);
@@ -103,14 +104,16 @@ import { searchIndex } from '../utils/searchIndex';
     }
     if (!resultsEl.childElementCount && !document.querySelector('#runtime-content[data-pending]')) {
       const message = document.createElement('p');
-      message.className = 'px-4 py-3 text-sm text-white/70';
+      message.className = 'result-snippet px-3 py-2.5 text-sm';
       message.textContent = 'No results found';
       resultsEl.append(message);
     }
   }
 
   document.addEventListener('runtime-content-updated', () => {
-    if (!resultsEl.classList.contains('hidden')) void runSearch(input.value);
+    if (!resultsEl.classList.contains('hidden') && !resultsEl.contains(document.activeElement)) {
+      void runSearch(input.value);
+    }
   });
   input.addEventListener('input', () => {
     searchVersion++;
@@ -120,16 +123,55 @@ import { searchIndex } from '../utils/searchIndex';
   document.addEventListener('click', (event) => {
     if (!(event.target instanceof Element) || !event.target.closest('.search-container') ||
         event.target.closest('#results a')) {
-      searchVersion++;
-      clearTimeout(debounceTimer);
-      resultsEl.classList.add('hidden');
+      dismissResults();
     }
   });
-  input.addEventListener('keydown', (event) => {
+
+  function dismissResults() {
+    searchVersion++;
+    clearTimeout(debounceTimer);
+    resultsEl.classList.add('hidden');
+  }
+
+  const container = input.closest('.search-container');
+  container.addEventListener('focusout', (event) => {
+    if (!container.contains(event.relatedTarget)) dismissResults();
+  });
+  container.addEventListener('keydown', async (event) => {
     if (event.key === 'Escape') {
-      searchVersion++;
-      clearTimeout(debounceTimer);
-      resultsEl.classList.add('hidden');
+      if (!resultsEl.classList.contains('hidden')) {
+        event.preventDefault();
+        input.focus();
+        dismissResults();
+      }
+      return;
     }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!input.value.trim()) return;
+    event.preventDefault();
+    if (event.target === input && (searched !== input.value.trim() || resultsEl.classList.contains('hidden'))) {
+      clearTimeout(debounceTimer);
+      await runSearch(input.value);
+      if (document.activeElement !== input) return;
+    }
+    const links = Array.from(resultsEl.querySelectorAll('a'));
+    const index = links.indexOf(event.target);
+    if (event.key === 'ArrowDown') links[index + 1]?.focus();
+    else if (index === 0) input.focus();
+    else links[index < 0 ? links.length - 1 : index - 1]?.focus();
   });
 </script>
+
+<style>
+  .search-results {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 .5rem 1.25rem color-mix(in srgb, var(--ink) 12%, transparent);
+    overflow-wrap: anywhere;
+  }
+  .search-results :global(.search-result:hover), .search-results :global(.search-result:focus-visible) { background: var(--wash); }
+  .search-results :global(.search-result:focus-visible) { outline-offset: -2px; }
+  .search-results :global(.result-snippet) { color: var(--muted); }
+  .search-results :global(mark) { background: var(--wash); color: var(--accent); border-radius: .15rem; }
+</style>

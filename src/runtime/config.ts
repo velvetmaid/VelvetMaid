@@ -7,7 +7,6 @@ export const runtimeBranch = (import.meta.env.PUBLIC_RUNTIME_MDX_BRANCH ?? trust
 
 export const sanityProject = '6zswo7hy';
 export const sanityDataset = 'production';
-// Keep legacy GitHub configurations working when no provider is specified.
 export const runtimeProvider = import.meta.env.PUBLIC_RUNTIME_CONTENT_PROVIDER ??
   (runtimeRepository ? 'github' : 'sanity');
 export const runtimeEnabled = runtimeProvider === 'sanity' ||

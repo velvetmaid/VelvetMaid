@@ -26,6 +26,8 @@ function finishInitialLoad(config: HTMLElement) {
   document.dispatchEvent(new Event('runtime-content-updated'));
 }
 
+const updateViews = siteViews();
+updateViews([]);
 if (config) void start(config);
 
 async function start(config: HTMLElement) {
@@ -45,8 +47,6 @@ async function start(config: HTMLElement) {
 }
 
 function initialize(config: HTMLElement, catalog: ContentCatalog) {
-  const updateViews = siteViews();
-  const staticPaths = new Set<string>(JSON.parse(config.dataset.static ?? '[]'));
   let entries: CatalogEntry[] = [];
   let match: ReturnType<typeof createExternalMatcher> | undefined;
   let restored = false;
@@ -54,7 +54,7 @@ function initialize(config: HTMLElement, catalog: ContentCatalog) {
   let refreshTask: Promise<Awaited<ReturnType<typeof catalog.refresh>>> | undefined;
 
   function apply(snapshot: Awaited<ReturnType<typeof catalog.refresh>>) {
-    entries = snapshot.entries.filter(({ key }) => !staticPaths.has(`/${key}/`));
+    entries = snapshot.entries;
     updateViews(entries);
     config.removeAttribute('data-pending');
     document.dispatchEvent(new Event('runtime-content-updated'));
@@ -109,7 +109,7 @@ function initialize(config: HTMLElement, catalog: ContentCatalog) {
 
   if (reader) {
     void import('./siteReader').then(({ siteReader }) =>
-      siteReader(reader, staticPaths, refresh, catalog.executable)).catch(() => {
+      siteReader(reader, refresh, catalog.executable)).catch(() => {
       const readerStatus = document.getElementById('reader-status');
       if (readerStatus) readerStatus.textContent = 'The external reader could not be loaded. Reload to retry.';
       finishInitialLoad(config);
