@@ -1,0 +1,19 @@
+<script>
+  import { enhanceArticleImages } from '../runtime/articleImages';
+
+  for (const article of document.querySelectorAll<HTMLElement>('.post-body')) {
+    enhanceArticleImages(article);
+  }
+</script>
+
+<style is:global>
+  .post-body img[data-image-preview] {
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .post-body img[data-image-preview]:focus:not(:focus-visible) { outline: none; }
+  .post-body img[data-image-preview]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+</style>

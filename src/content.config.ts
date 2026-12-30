@@ -9,7 +9,7 @@ const contentSchema = z.object({
     .string()
     .or(z.date())
     .optional()
-    .transform((val) => (val ? new Date(val) : undefined)),
+    .transform((val) => (val === undefined ? undefined : new Date(val))),
   heroImage: z.string().optional(),
   tags: z.array(z.string()).default([]),
   noteStatus: z.unknown().optional().transform(normalizeNoteStatus),

@@ -7,6 +7,14 @@ on:
     branches: [ main ]
   # Allows you to run this workflow manually from the Actions tab on GitHub.
   workflow_dispatch:
+  # 03:00 WIB (UTC+7), the following day.
+  schedule:
+    - cron: '0 20 * * *'
+
+# Serialize the complete build/deploy workflow; never interrupt a live deployment.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
 
 # Allow this job to clone the repo and create a page deployment
 permissions:

@@ -2,6 +2,7 @@
 import BaseLayout from "./BaseLayout.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import NoteStatus from "../components/NoteStatus.astro";
+import ArticleLightbox from "../components/ArticleLightbox.astro";
 import { SITE_TITLE } from "../consts";
 import { runtimeEnabled } from "../runtime/config";
 import type { NoteStatus as NoteStatusValue } from "../utils/noteStatus";
@@ -72,6 +73,7 @@ const {
     </div>
   </article>
   </main>
+  <ArticleLightbox />
 </BaseLayout>
 
 <style>
