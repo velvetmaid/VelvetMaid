@@ -17,7 +17,7 @@ export function createExternalMatcher() {
         content[entry.format] = '';
       }
     }
-    return content[entry.format] ?? '';
+    return content[entry.format]!;
   }
   return async (entries: CatalogEntry[], needle: string, limit: number, current: () => boolean) => {
     const matching: { entry: CatalogEntry; content: string }[] = [];
